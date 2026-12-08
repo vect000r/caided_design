@@ -1,0 +1,25 @@
+schema_version = "1.0.0"
+
+id = "plantl"
+version = "1.0.0"
+name = "PlantL – Stochastic L-System Plants"
+tagline = "Generate varied plants and flowers with stochastic 3D L-systems"
+maintainer = "caided_design"
+type = "add-on"
+
+tags = ["Add Mesh", "Object"]
+
+blender_version_min = "4.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+
+[build]
+paths_exclude_pattern = [
+  "__pycache__/",
+  "/tests/",
+  "/scripts/",
+  "/docs/",
+  "/dist/",
+  "RAPORT.html",
+  ".*",
+]

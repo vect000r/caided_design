@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlantL — raport z projektu</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1f2a22;
+    --muted: #5b6a5d;
+    --line: #d7ddd3;
+    --paper: #f7f7f2;
+    --accent: #4f7a3a;
+    --soft: #ecf1e6;
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  main { width: min(940px, calc(100% - 40px)); margin: 48px auto 72px; }
+  header { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+  h1 { margin: 0 0 6px; font-size: clamp(2.1rem, 5vw, 3rem); letter-spacing: -0.035em; line-height: 1.1; }
+  h2 { margin: 44px 0 10px; font-size: 1.4rem; letter-spacing: -0.01em; }
+  h3 { margin: 26px 0 8px; font-size: 1.08rem; }
+  h2 .num { color: var(--accent); margin-right: .35em; }
+  p { margin: 8px 0 14px; }
+  .subtitle { margin: 0; color: var(--muted); font-size: 1.05rem; }
+  .lead { font-size: 1.1rem; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code { padding: .08em .32em; background: #e9eee4; border-radius: 3px; font-size: .9em; }
+  pre { overflow-x: auto; margin: 12px 0 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .86rem; line-height: 1.55; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: .95rem; }
+  th, td { padding: 8px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: #e9eee4; }
+  td code { white-space: nowrap; }
+  .note { padding: 12px 16px; border-left: 3px solid var(--accent); background: var(--soft); border-radius: 0 6px 6px 0; }
+  figure { margin: 18px 0 24px; }
+  figure img { width: 100%; display: block; border-radius: 6px; border: 1px solid var(--line); background: #fff; }
+  figcaption { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(2, 1fr); }
+  .grid3 { display: grid; gap: 12px; grid-template-columns: repeat(3, 1fr); }
+  .grid figure, .grid3 figure { margin: 0; }
+  .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 20px; }
+  .flow span { padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .92rem; }
+  .flow b { color: var(--accent); font-weight: 600; }
+  ul, ol { padding-left: 1.4rem; }
+  li { margin: 5px 0; }
+  footer { margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+  @media (max-width: 680px) { .grid, .grid3 { grid-template-columns: 1fr; } }
+  @media print { :root { background: #fff; } main { width: 100%; margin: 0; } figure, pre, table { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>PlantL</h1>
+  <p class="subtitle">Stochastyczny generator roślin i kwiatów dla Blendera · raport z projektu</p>
+</header>
+
+<h2><span class="num">1</span>Idea projektu</h2>
+<p class="lead">PlantL to dodatek do Blendera, który <em>wyhodowuje</em> rośliny zamiast je modelować. Użytkownik wybiera rodzaj rośliny, ziarno losowania i kilka parametrów wzrostu, a dodatek tworzy z tego edytowalną geometrię 3D: łodygi, liście i kwiaty.</p>
+<p>Narzędzie opiera się na <strong>L-systemach</strong>, czyli gramatykach przepisywania napisów opisujących wzrost. Klasyczny L-system przy tych samych regułach daje za każdym razem identyczną roślinę. Wygląda to sztucznie, zwłaszcza gdy rośnie ich kilka obok siebie. Dlatego w PlantL losowość działa na kilku poziomach: przy wyborze reguł, w kątach i długościach oraz w kolorach. Każda roślina jest więc inna, a mimo to <strong>powtarzalna</strong>, bo to samo ziarno zawsze daje tę samą roślinę.</p>
+
+{{img:wildflower_garden|Sześć kwiatów polnych wygenerowanych jedną gramatyką. Różnią się tylko ziarnem losowania.}}
+
+<h2><span class="num">2</span>L-systemy w skrócie</h2>
+<p>L-system (Aristid Lindenmayer, 1968) to trójka <code>G = (V, ω, P)</code>: alfabet symboli <code>V</code>, aksjomat <code>ω</code>, czyli napis startowy, oraz zbiór produkcji <code>P</code> postaci <code>a → χ</code>. W każdej iteracji <strong>wszystkie</strong> symbole napisu są zastępowane równolegle. To odróżnia L-systemy od gramatyk Chomsky’ego i dobrze oddaje jednoczesny wzrost wszystkich części rośliny.</p>
+<p>Napis wynikowy interpretuje <strong>żółw</strong> (ang. <em>turtle</em>). Czyta symbole po kolei i rysuje: <code>F</code> to krok do przodu, <code>+</code> to obrót, a <code>[</code> i <code>]</code> zapamiętują i przywracają stan, czyli tworzą odgałęzienie. Ten model spopularyzowali Prusinkiewicz i Lindenmayer w książce <em>The Algorithmic Beauty of Plants</em> (1990).</p>
+<p><strong>Stochastyczny L-system</strong> pozwala, by jeden symbol miał kilka produkcji z prawdopodobieństwami <code>p₁ + … + pₙ = 1</code>. Przy każdym przepisaniu produkcja jest losowana osobno, więc dwa wierzchołki tej samej rośliny mogą rozwinąć się inaczej.</p>
+<pre>A → F/[&amp;B]F!A      (0.40)
+A → F/[&amp;L]/[&amp;B]A   (0.30)
+A → F/[&amp;L]FA       (0.30)</pre>
+
+<h2><span class="num">3</span>Gramatyka PlantL</h2>
+<h3>Symbole żółwia</h3>
+<table>
+  <tr><th>Symbol</th><th>Działanie</th></tr>
+  <tr><td><code>F</code></td><td>Narysuj segment łodygi i przesuń się do przodu</td></tr>
+  <tr><td><code>+</code> <code>-</code></td><td>Obrót w lewo / w prawo (yaw) o kąt rozgałęzienia</td></tr>
+  <tr><td><code>&amp;</code> <code>^</code></td><td>Pochylenie w dół / w górę (pitch) o kąt rozgałęzienia</td></tr>
+  <tr><td><code>/</code> <code>\</code></td><td>Obrót wokół osi łodygi (roll) o kąt dywergencji, domyślnie 137,5°</td></tr>
+  <tr><td><code>|</code></td><td>Zawróć o 180°</td></tr>
+  <tr><td><code>!</code></td><td>Pocienij łodygę</td></tr>
+  <tr><td><code>[</code> <code>]</code></td><td>Zapamiętaj / przywróć stan żółwia, czyli początek i koniec gałęzi</td></tr>
+  <tr><td><code>L</code></td><td>Liść w bieżącym położeniu i orientacji</td></tr>
+  <tr><td><code>K</code></td><td>Kwiat w bieżącym położeniu i orientacji</td></tr>
+  <tr><td><code>A</code> <code>B</code> <code>P</code></td><td>Punkty wzrostu (merystemy). Nie rysują nic, tylko są przepisywane.</td></tr>
+</table>
+<h3>Reguły terminalne</h3>
+<p>Po ostatniej iteracji w napisie zostają niezrealizowane punkty wzrostu (<code>A</code>, <code>B</code>, <code>P</code>). Zamiast je usuwać, PlantL stosuje <strong>reguły terminalne</strong> (oznaczone <code>⇒</code>) i zamienia je w pąki: kwiaty i liście na końcach pędów. Dzięki temu kwiaty zawsze wyrastają na czubkach, niezależnie od liczby iteracji.</p>
+<h3>Edycja gramatyki w Blenderze</h3>
+<p>Gramatyki presetów są tylko punktem wyjścia. W panelu <strong>Grammar</strong> można edytować aksjomat i każdą produkcję: symbol, następnik, wagę oraz flagę reguły końcowej. Reguły da się dodawać, usuwać, przesuwać i tymczasowo wyłączać. Kolejność ma znaczenie: pierwsza reguła danego symbolu jest regułą „kanoniczną”, którą wybiera się zawsze przy <code>Variation = 0</code>. Przy włączonym <em>Live update</em> każda zmiana od razu przebudowuje rośliny. Błąd, na przykład niezbalansowane nawiasy, jest pokazywany razem z numerem reguły, a poprzednia geometria zostaje na miejscu. Gramatyka jest zapisywana w scenie, więc trafia do pliku <code>.blend</code>.</p>
+<h3>Cztery rośliny</h3>
+{{grammars}}
+
+<h2><span class="num">4</span>Żółw w trzech wymiarach</h2>
+<p>Stan żółwia to pozycja <code>P</code> i trzy ortonormalne wektory: kierunek <code>H</code> (heading), lewo <code>L</code> i góra <code>U = H × L</code>. Obroty to obroty pary wektorów wokół trzeciego, liczone wzorem Rodriguesa:</p>
+<pre>rot(v, k, θ) = v·cos θ + (k × v)·sin θ + k·(k·v)·(1 − cos θ)
+
+yaw   (+ −):  obrót H, L wokół U
+pitch (&amp; ^):  obrót H, U wokół L
+roll  (/ \):  obrót L, U wokół H</pre>
+<p>Na stosie żółw zapisuje pozycję, orientację, grubość łodygi, głębokość rozgałęzienia i bieżącą krzywą. Każda gałąź <code>[ … ]</code> staje się osobną krzywą, a po <code>]</code> rysowanie wraca do krzywej rodzica, która ciągnie się dalej.</p>
+<ul>
+  <li><strong>Zwężanie:</strong> grubość maleje z każdym segmentem (<code>segment taper</code>) i skokowo przy każdym odgałęzieniu (<code>branch width ratio</code>).</li>
+  <li><strong>Skracanie:</strong> długość segmentu to <code>l · decay^głębokość</code>, więc gałęzie wyższych rzędów są krótsze.</li>
+  <li><strong>Tropizm:</strong> po każdym kroku kierunek jest przyciągany do wektora grawitacji, <code>H ← normalize(H + e·(0, 0, −1))</code>, a następnie <code>L</code> i <code>U</code> są ortonormalizowane. Dodatnie <code>e</code> daje zwisające gałęzie (paproć, drzewo), ujemne daje fototropizm, czyli pędy wyginające się do góry (kwiat polny).</li>
+</ul>
+
+<h2><span class="num">5</span>Trzy źródła wariancji</h2>
+<p>Całą losowością steruje jeden suwak <strong>Variation</strong> (0–1), a wszystkie liczby losowe pochodzą z generatorów zainicjowanych ziarnem. Wariancja działa na trzech poziomach:</p>
+<ol>
+  <li><strong>Wybór produkcji (topologia).</strong> Z prawdopodobieństwem <code>Variation</code> produkcja jest losowana zgodnie z wagami, a w przeciwnym razie wybierana jest pierwsza, „kanoniczna”. Przy 0 L-system jest więc deterministyczny, a przy 1 w pełni stochastyczny.</li>
+  <li><strong>Jitter żółwia (geometria).</strong> Kąty (±35%), kąt dywergencji (±15%), długości segmentów (±30%), rozmiary liści i kwiatów oraz drobne „drżenie” kierunku przy każdym kroku. Amplituda każdego zaburzenia jest mnożona przez <code>Variation</code>.</li>
+  <li><strong>Filotaksja i kolor (wygląd).</strong> Obrót <code>/</code> o ~137,5° (kąt złoty) rozkłada gałęzie i liście spiralnie wokół łodygi, tak jak w naturze. Kwiaty dostają losowy kolor z palety, losową liczbę płatków i czasem drugi okółek. Liście różnią się odcieniem zieleni.</li>
+</ol>
+<pre>def choose_production(productions, rng, variation):
+    if len(productions) == 1 or rng.random() &gt;= variation:
+        return productions[0]
+    return weighted_choice(productions, rng)</pre>
+<div class="grid3">
+  {{img:variation_000|Variation = 0: ten sam kształt, różny tylko obrót}}
+  {{img:variation_050|Variation = 0,5}}
+  {{img:variation_100|Variation = 1: każda roślina inna}}
+</div>
+<p>Dwa generatory liczb losowych (jeden do przepisywania, drugi dla żółwia) mają ziarna wyprowadzone z tego samego <code>seed</code>. Dzięki temu ta sama roślina daje się odtworzyć co do wierzchołka, co sprawdzają testy.</p>
+
+<h2><span class="num">6</span>Architektura dodatku</h2>
+<div class="flow">
+  <span>Panel / właściwości</span><b>→</b><span>PlantRequest</span><b>→</b><span>rewrite()</span><b>→</b><span>Turtle.run()</span><b>→</b><span>PlantData</span><b>→</b><span>build_foliage()</span><b>→</b><span>Curve + Mesh w Blenderze</span>
+</div>
+<table>
+  <tr><th>Plik</th><th>Rola</th><th>Zależy od Blendera</th></tr>
+  <tr><td><code>generator.py</code></td><td>Stochastyczne przepisywanie, walidacja gramatyki, limit rozmiaru, żółw 3D</td><td>nie</td></tr>
+  <tr><td><code>presets.py</code></td><td>Gramatyki i parametry czterech roślin, palety kolorów</td><td>nie</td></tr>
+  <tr><td><code>shapes.py</code></td><td>Siatki liści i kwiatów (wierzchołki, ściany, kolory), rozmieszczenie ogrodu</td><td>nie</td></tr>
+  <tr><td><code>pipeline.py</code></td><td>Łączy preset, ustawienia i ziarno w gotowe dane rośliny. Zamienia wiersze edytora na gramatykę i ją waliduje.</td><td>nie</td></tr>
+  <tr><td><code>geometry.py</code></td><td>Krzywe, meshe, materiały, kolekcja PlantL, bezpieczne czyszczenie</td><td>tak</td></tr>
+  <tr><td><code>ui.py</code></td><td>Właściwości sceny, operatory, panele w sidebarze</td><td>tak</td></tr>
+  <tr><td><code>__init__.py</code>, <code>blender_manifest.toml</code></td><td>Rejestracja jako extension (Blender ≥ 4.2) i jako klasyczny add-on</td><td>tak</td></tr>
+</table>
+<p>Cała logika generatywna jest w czystym Pythonie bez zależności od <code>bpy</code>. Można ją testować zwykłym <code>unittest</code>, a warstwa Blendera tylko zamienia gotowe dane na obiekty.</p>
+
+<h2><span class="num">7</span>Geometria w Blenderze</h2>
+<ul>
+  <li><strong>Łodygi</strong>: jeden obiekt <em>Curve</em> na roślinę, z jedną krzywą NURBS (rzędu 3) na każdą gałąź. Promień każdego punktu to grubość z żółwia, a <code>bevel</code> robi z krzywych gładkie, zwężające się rurki.</li>
+  <li><strong>Liście</strong>: wszystkie liście rośliny w <em>jednym</em> meshu. Każdy liść to pasek z żyłką środkową, profil szerokości <code>sin(π·t^0,75)</code>, lekkie złożenie wzdłuż żyłki i opadanie końca.</li>
+  <li><strong>Kwiaty</strong>: również jeden mesh. Środek ma kształt kopułki, płatki ułożone są promieniście i odchylone w miseczkę, z opcjonalnym drugim okółkiem. Kolor przechodzi od nasady do końca płatka.</li>
+  <li><strong>Kolory</strong>: zapisywane w atrybucie wierzchołków <code>plantl_color</code>. Materiały „PlantL Leaf” i „PlantL Petal” czytają go węzłem <em>Attribute</em>, więc tysiące liści mają różne odcienie przy dwóch materiałach.</li>
+  <li><strong>Bezpieczna regeneracja</strong>: każdy utworzony obiekt i blok danych ma własność <code>plantl_generated</code>. Regeneracja i „Clear” usuwają tylko oznaczone obiekty i ich osierocone dane, więc reszta sceny zostaje nietknięta.</li>
+  <li><strong>Hierarchia</strong>: każda roślina to Empty z dziećmi <em>Stems / Leaves / Flowers</em> i własnościami <code>plantl_seed</code> i <code>plantl_preset</code>. Całą roślinę można przesuwać i obracać jako jeden obiekt.</li>
+</ul>
+
+<h2><span class="num">8</span>Interfejs</h2>
+<p>Panel <strong>PlantL</strong> w sidebarze widoku 3D (<code>N</code>):</p>
+<ul>
+  <li><strong>Główny</strong>: wybór rośliny, ziarno z przyciskiem „nowe ziarno”, <em>Variation</em>, paleta, liczba roślin i obszar, <em>Generate</em> / <em>Clear</em>, <em>Live update</em> oraz statystyka (segmenty, liście, kwiaty).</li>
+  <li><strong>Growth</strong>: iteracje, kąty, długość i skracanie segmentów, tropizm, drżenie, przywracanie domyślnych parametrów presetu.</li>
+  <li><strong>Stems, Leaves and Flowers</strong>: grubości, rozmiary i kształt liści, rozmiar kwiatów, liczba płatków.</li>
+  <li><strong>Grammar</strong>: edytor L-systemu. Aksjomat, lista produkcji (włącz/wyłącz, symbol → następnik, waga lub reguła końcowa <code>⇒</code>), dodawanie, usuwanie i zmiana kolejności, pole do edycji zaznaczonej reguły, informacja „preset / własna gramatyka” z przyciskiem <em>Reset</em>, długość rozwiniętego napisu lub komunikat błędu oraz ściągawka symboli.</li>
+</ul>
+<p>Przy włączonym <em>Live update</em> każda zmiana parametru od razu przebudowuje rośliny. Zbyt duża gramatyka, czyli ponad 250 000 symboli, jest zatrzymywana przed budowaniem geometrii i zgłaszana w panelu.</p>
+
+<h2><span class="num">9</span>Testy</h2>
+<ul>
+  <li><strong>{{unit_count}} testów jednostkowych</strong> (<code>unittest</code>, bez Blendera): poprawność przepisywania, powtarzalność ziarna, zgodność częstości z wagami (±5% na 2000 próbach), determinizm przy <code>Variation = 0</code>, reguły terminalne, limit rozmiaru, wykrywanie niezbalansowanych nawiasów, konwersja gramatyki do wierszy edytora i z powrotem, walidacja z numerem błędnej reguły, geometria żółwia (prosta linia, powrót do węzła, zwężanie, ortonormalność ramki), skończone współrzędne i poprawne indeksy ścian we wszystkich presetach, rozmieszczenie ogrodu.</li>
+  <li><strong>Test integracyjny w Blenderze {{blender_version}} (headless, {{smoke_count}} rodzajów asercji)</strong>: rejestracja i wyrejestrowanie klas oraz właściwości, generowanie każdej rośliny, ogród z różnymi ziarnami, brak wycieku meshy przy regeneracji, nietknięte obce obiekty, <em>Live update</em>, zgłaszanie zbyt dużej gramatyki, edycja gramatyki (zmiana, dodanie, przesunięcie i usunięcie reguły, własny aksjomat, błąd z numerem reguły, reset), czyszczenie.</li>
+  <li><strong>Instalacja jako extension</strong>: zip zbudowany przez <code>blender --command extension build</code> przechodzi walidację i działa po instalacji w czystym profilu.</li>
+  <li><strong>Kontrola wizualna</strong>: rendery Cycles z tego raportu. Na ich podstawie dostrojono parametry presetów.</li>
+</ul>
+<pre>plantL/scripts/run.sh test</pre>
+
+<h2><span class="num">10</span>Galeria</h2>
+<div class="grid">
+  {{img:wildflower|Kwiat polny: rozeta liści, kwiatostany na rozgałęzieniach, fototropizm}}
+  {{img:flowering_bush|Krzew kwitnący: sześć pędów z bazy, drobne kwiaty}}
+  {{img:small_tree|Drzewko: pień, korona z ~1400 liści}}
+  {{img:fern|Paproć: dziewięć łukowatych liści z naprzemiennymi listkami}}
+</div>
+<h3>Ta sama gramatyka, sześć ziaren</h3>
+<div class="grid3">
+  {{img:flowering_bush_garden|Krzewy}}
+  {{img:small_tree_garden|Drzewka}}
+  {{img:fern_garden|Paprocie}}
+</div>
+
+<h2><span class="num">11</span>Ograniczenia i możliwe rozszerzenia</h2>
+<ul>
+  <li>Napis rośnie wykładniczo z liczbą iteracji, stąd twardy limit 250 000 symboli. Dla większych roślin trzeba by przejść na generowanie strumieniowe.</li>
+  <li>L-systemy dają formy oparte na regułach, a nie botanicznie wierne. Celem jest kontrolowana, artystyczna różnorodność.</li>
+  <li>Rośliny nie wiedzą o sobie nawzajem ani o otoczeniu. Rozszerzeniem byłyby L-systemy otwarte (Měch i Prusinkiewicz), w których gałęzie omijają przeszkody i konkurują o światło.</li>
+  <li>Reguły kontekstowe (np. <code>A &lt; B &gt; C → …</code>) i parametryczne (<code>F(l) → F(l·0,8)</code>). Edytor obsługuje obecnie reguły bezkontekstowe z wagami.</li>
+  <li>Animacja wzrostu: interpolacja kolejnych iteracji, czyli L-systemy z czasem ciągłym.</li>
+  <li>Rozsiewanie roślin po dowolnej powierzchni zamiast po kwadracie.</li>
+</ul>
+
+<h2><span class="num">12</span>Uruchomienie</h2>
+<pre>plantL/scripts/run.sh build    # plantL/dist/plantl-1.0.0.zip → Preferences › Get Extensions › Install from Disk
+plantL/scripts/run.sh open     # scena demo z dodatkiem wczytanym prosto z repozytorium
+plantL/scripts/run.sh render   # rendery do plantL/docs</pre>
+<p class="note">Wymagany Blender 4.2 lub nowszy. Projekt był testowany na Blenderze {{blender_version}}. Generator nie ma zależności poza standardową biblioteką Pythona.</p>
+
+<footer>PlantL · caided_design · {{date}}</footer>
+</main>
+</body>
+</html>

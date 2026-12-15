@@ -15,5 +15,4 @@ beside the script unless an output path is supplied. Run `python3 <tool>/generat
 for options.
 
 `plantL` is different: it is a Blender add-on that generates 3D geometry directly in a
-Blender scene. Its generator core is still plain Python; see [`plantL/README.md`](plantL/README.md)
-and the Polish report [`plantL/RAPORT.html`](plantL/RAPORT.html).
+Blender scene. Its generator core is still plain Python. Run `plantL/scripts/run.sh` for test, build and install commands.

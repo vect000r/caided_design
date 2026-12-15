@@ -18,8 +18,5 @@ paths_exclude_pattern = [
   "__pycache__/",
   "/tests/",
   "/scripts/",
-  "/docs/",
-  "/dist/",
-  "RAPORT.html",
   ".*",
 ]

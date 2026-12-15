@@ -2,9 +2,8 @@ import sys
 import traceback
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-
-import common
+REPO_DIR = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_DIR))
 
 import bpy
 
@@ -20,7 +19,9 @@ def check(condition, message):
 
 
 def main():
-    plantL = common.load_addon()
+    import plantL
+
+    plantL.register()
     from plantL import geometry
     from plantL.presets import PRESETS
 
